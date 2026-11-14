@@ -73,6 +73,9 @@
             if (reason === 'blocked' || /[?&]blocked=1/.test(location.search)) {
                 var msg = document.querySelector('#message');
                 if (msg) msg.textContent = 'This account has been suspended or deleted. Please contact VHMART support.';
+            } else if (reason === 'expired' || /[?&]expired=1/.test(location.search)) {
+                var msg2 = document.querySelector('#message');
+                if (msg2) msg2.textContent = 'Your session expired after 8 hours. Sign in again to continue.';
             }
             return;
         }

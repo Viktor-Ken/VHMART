@@ -9,6 +9,7 @@ import { auth, database } from './firebase.js';
 import { isAdminEmail } from './auth.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js';
 import { get, ref } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-database.js';
+import { enforceSessionCap, clearSession } from './session-expiry.js';
 
 // A suspended or deleted account (set from the admin Accounts page) must not stay
 // signed in. The administrator account is never blocked, so it cannot lock itself out.
@@ -29,8 +30,15 @@ export function watchSession(callback) {
         try { profile = (await get(ref(database, `users/${user.uid}`))).val() || {}; } catch (error) { console.warn('Profile unavailable:', error && error.message); }
         const admin = isAdminEmail(user);
         if (!admin && isBlocked(profile)) {
+            clearSession();
             try { await signOut(auth); } catch (error) { console.error(error); }
             callback(null, 'blocked');
+            return;
+        }
+        if (!enforceSessionCap(new URL('../login.html', import.meta.url).href)) {
+            clearSession();
+            try { await signOut(auth); } catch (error) { console.error(error); }
+            callback(null, 'expired');
             return;
         }
         callback({ user, role: admin ? 'admin' : (profile.role || 'customer'), name: profile.name || user.displayName || user.email || '' });

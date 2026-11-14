@@ -19,6 +19,7 @@
         <label for="password">Password
           <span class="password-field"><input id="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-toggle="password" data-password-label-hidden="Hide password" aria-label="Show password" aria-pressed="false"></button></span>
         </label>
+        <label class="checkbox-row"><input id="rememberMe" type="checkbox"> Stay signed in on this device</label>
         <button class="button button--primary" type="submit">Sign in</button>
         <p id="message" role="status"></p>
       </form>
@@ -28,9 +29,11 @@
     import { auth } from '../js/firebase.js';
     import { signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js';
     import { ADMIN_EMAIL } from '../js/auth.js';
+    import { startSession } from '../js/session-expiry.js';
 
     const form = document.querySelector('#adminLoginForm');
     const message = document.querySelector('#message');
+    if (/[?&]expired=1/.test(location.search)) message.textContent = 'Your session expired after 8 hours. Sign in again to continue.';
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -54,6 +57,7 @@
       try {
         await signInWithEmailAndPassword(auth, email, form.password.value);
         lock?.recordSuccess();
+        startSession(form.rememberMe.checked);
         location.href = 'dashboard.html';
       } catch (error) {
         console.error(error);

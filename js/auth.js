@@ -1,6 +1,7 @@
 import { auth, database } from './firebase.js';
 import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js';
 import { get, ref } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-database.js';
+import { enforceSessionCap, clearSession } from './session-expiry.js';
 
 // Simple MVP admin access: the admin account is identified by its email.
 // The admin never needs to know or copy a Firebase UID.
@@ -21,9 +22,17 @@ export function requireUser(onReady, loginPath = '../login.html', onError) {
             // A suspended or deleted account (set by an admin) is signed out and sent back
             // to the sign-in page, which explains why. The administrator is never blocked.
             if (!isAdminEmail(user) && (userProfile.active === false || userProfile.deletedAt)) {
+                clearSession();
                 try { localStorage.removeItem('vhmart_session'); } catch (e) { /* private mode */ }
                 await signOut(auth);
                 location.href = `${loginPath}${loginPath.includes('?') ? '&' : '?'}blocked=1`;
+                return;
+            }
+            if (!enforceSessionCap(loginPath)) {
+                clearSession();
+                try { localStorage.removeItem('vhmart_session'); } catch (e) { /* private mode */ }
+                await signOut(auth);
+                location.href = `${loginPath}${loginPath.includes('?') ? '&' : '?'}expired=1`;
                 return;
             }
             const token = await user.getIdTokenResult();
@@ -60,6 +69,7 @@ export function logout(button) {
     // menu hint so the public pages show "Sign in" again straight away.
     const root = new URL('../', import.meta.url).href;
     const finish = () => {
+        clearSession();
         try { localStorage.removeItem('vhmart_session'); } catch (e) { /* private mode */ }
         location.href = `${root}index.html`;
     };

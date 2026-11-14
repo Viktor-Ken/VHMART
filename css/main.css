@@ -243,3 +243,8 @@ label.has-error { color: #b3261e; }
 .form-summary-error { color: #b3261e; font-weight: 700; }
 [data-theme="dark"] .field-error, [data-theme="dark"] label.has-error, [data-theme="dark"] .form-summary-error { color: #ff8a80; }
 [data-theme="dark"] input.is-invalid, [data-theme="dark"] select.is-invalid, [data-theme="dark"] textarea.is-invalid { border-color: #ff8a80 !important; box-shadow: 0 0 0 3px rgba(255, 138, 128, .22); }
+
+/* "Stay signed in" checkbox on the sign-in forms: a plain, left-aligned row, not
+   stretched full-width like the rest of the form's text inputs. */
+.checkbox-row { display: flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
+.checkbox-row input[type="checkbox"] { width: auto; padding: 0; margin: 0; }
