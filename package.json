@@ -32,6 +32,6 @@
     "optimize:images": "node scripts/optimize-images.mjs",
     "images:verify": "node scripts/repoint-images.mjs",
     "install:dev-tools": "npm install --no-save firebase-tools firebase-admin firebase @firebase/rules-unit-testing @playwright/test",
-    "test:browser": "python3 tests/browser/session-expiry.browser.py"
+    "test:browser": "python3 tests/browser/session-expiry.browser.py && python3 tests/browser/vendor-login-shop.browser.py"
   }
 }
