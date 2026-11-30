@@ -1,0 +1,12 @@
+<!doctype html>
+<html>
+<body>
+<script type="module">
+  import { processProductImage, sniffImageType } from '/js/products.js';
+  import { uploadProductImage } from '/js/upload-image.js';
+  window.__sniff = sniffImageType;
+  window.__process = processProductImage;
+  window.__upload = uploadProductImage;
+</script>
+</body>
+</html>
