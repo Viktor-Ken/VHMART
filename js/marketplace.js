@@ -98,9 +98,12 @@ function thumbFor(src) {
 
 // `priority` marks cards that are on screen straight away: their image loads at once
 // and first. Every other card keeps lazy loading. Lazy-loading the top cards made the
-// biggest image on the page the last thing to arrive.
-export function productCard(product, { priority = false } = {}) {
+// biggest image on the page the last thing to arrive. `index` only staggers the
+// card's entrance animation (css/main.css caps it at 8, so a long grid doesn't take
+// forever to finish appearing).
+export function productCard(product, { priority = false, index = 0 } = {}) {
     const article = document.createElement("article"); article.className = "product-card";
+    article.style.setProperty("--card-i", index);
     const image = document.createElement("img");
     const full = text(product.image, "Visuamall/bgg3.avif");
     const thumb = thumbFor(full);
@@ -114,5 +117,7 @@ export function productCard(product, { priority = false } = {}) {
     const vendor = document.createElement("p"); vendor.textContent = text(product.vendorName, "Verified VHMART vendor");
     const status = document.createElement("span"); status.className = "availability"; status.textContent = text(product.availability, "Contact vendor").replaceAll("_", " ");
     const link = document.createElement("a"); link.className = "button button--quiet"; link.href = `product.html?id=${encodeURIComponent(product.id)}`; link.textContent = "View product";
-    body.append(title, price, vendor, status, link); article.append(image, body); return article;
+    const quickLook = document.createElement("button"); quickLook.type = "button"; quickLook.className = "button button--quiet"; quickLook.textContent = "Quick look";
+    quickLook.addEventListener("click", () => { import("./quick-look.js").then(({ openQuickLook }) => openQuickLook(product, quickLook)); });
+    body.append(title, price, vendor, status, quickLook, link); article.append(image, body); return article;
 }

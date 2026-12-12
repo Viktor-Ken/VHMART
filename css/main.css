@@ -248,3 +248,26 @@ label.has-error { color: #b3261e; }
    stretched full-width like the rest of the form's text inputs. */
 .checkbox-row { display: flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
 .checkbox-row input[type="checkbox"] { width: auto; padding: 0; margin: 0; }
+
+/* Product and category cards ease in with a short rise-and-fade instead of popping
+   onto the grid all at once, and lift slightly on hover/keyboard focus so browsing
+   feels responsive. --card-i (set per card in JS) staggers the entrance a little. */
+@keyframes card-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.product-card, .category-card { animation: card-in .45s ease both; animation-delay: calc(min(var(--card-i, 0), 8) * 45ms); transition: transform .18s ease, box-shadow .18s ease; }
+.product-card:hover, .product-card:focus-within, .category-card:hover, .category-card:focus-within { transform: translateY(-5px); box-shadow: 0 12px 26px rgba(0,0,0,.14); }
+@media (prefers-reduced-motion: reduce) { .product-card, .category-card { animation: none; transition: none; } .product-card:hover, .product-card:focus-within, .category-card:hover, .category-card:focus-within { transform: none; box-shadow: none; } }
+
+/* "Quick look": preview a product without leaving the grid. Same fade/transform
+   idiom as .drawer-overlay/.mobile-drawer above, so it feels like the rest of the
+   site rather than a bolted-on component. */
+.quick-look-overlay { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.5); opacity: 0; visibility: hidden; transition: opacity .2s ease; }
+.quick-look-overlay.is-open { opacity: 1; visibility: visible; }
+.quick-look-panel { background: white; border-radius: 14px; max-width: 640px; width: 100%; max-height: 86vh; overflow: auto; display: grid; grid-template-columns: 1fr; gap: 0; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.35); transform: translateY(14px) scale(.98); transition: transform .2s ease; }
+.quick-look-overlay.is-open .quick-look-panel { transform: translateY(0) scale(1); }
+.quick-look-panel img { width: 100%; max-height: 320px; object-fit: cover; border-radius: 14px 14px 0 0; background: #e5efe9; }
+.quick-look-body { padding: 20px; display: grid; gap: 10px; }
+.quick-look-body h2 { margin: 0; font: 700 1.3rem 'Space Grotesk', sans-serif; }
+.quick-look-close { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; font-size: 1.3rem; line-height: 1; color: #fff; background: var(--coral, #e76f51); box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: pointer; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .quick-look-overlay, .quick-look-panel { transition: none; } }
+[data-theme="dark"] .quick-look-panel { background: #131b18; }
+[data-theme="dark"] .quick-look-panel img { background: #1b2622; }

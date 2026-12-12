@@ -29,3 +29,6 @@ Thumbs.db
 
 # Staged publish output, rebuilt by scripts/build-publish.js
 public/
+
+# Local bytecode cache from running the Python browser tests in tests/browser/
+__pycache__/
