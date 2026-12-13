@@ -44,7 +44,7 @@ function build() {
   overlay.addEventListener('click', (event) => { if (event.target === overlay) closeQuickLook(); });
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && overlay.classList.contains('is-open')) closeQuickLook(); });
 
-  return { overlay, panel, image, title, price, meta, description, link, close: closeQuickLook };
+  return { overlay, panel, image, title, price, meta, description, link, closeButton: close, close: closeQuickLook };
 }
 
 let refs;
@@ -61,5 +61,5 @@ export function openQuickLook(product, trigger) {
   refs.link.href = `product.html?id=${encodeURIComponent(product.id)}`;
   refs.link.textContent = 'View full details';
   refs.overlay.classList.add('is-open');
-  refs.close.focus();
+  refs.closeButton.focus();
 }
