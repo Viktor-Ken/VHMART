@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Security | VHMART</title><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="../css/main.css"><script>(function(){try{var t=localStorage.getItem('vhmart-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script></head>
+<body><main class="page">
+<nav class="nav"><a class="brand" href="dashboard.html">VHMART admin</a><a href="accounts.html">Accounts</a><a href="vendors.html">Vendors</a><a href="products.html">Products</a><a href="photos.html">Photos</a><a href="security.html" aria-current="page">Security</a><a href="analytics.html">Analytics</a><button id="logout" type="button">Sign out</button></nav>
+<h1>Security</h1>
+<p>Sign-in activity, admin actions, and patterns worth a look, built from what this site can actually see from the browser. It cannot see a visitor's real IP address or a trustworthy device fingerprint &mdash; <code>deviceId</code> below is a random value each browser stores for itself, so clearing site data or a private window can look like a "new device" for the same person, and there is no way to confirm who was really holding a given browser. Treat this as a starting point for a look, not a verdict.</p>
+<h2>Patterns worth a look</h2>
+<div id="alerts"><p class="empty">Loading...</p></div>
+<h2>Recent sign-in activity</h2>
+<div id="counts" class="category-grid"><p class="empty">Loading...</p></div>
+<div id="events"></div>
+<h2>Recent admin actions</h2>
+<div id="audit"></div>
+<p id="message" role="status"></p>
+</main>
+<script type="module">
+import { requireUser, logout } from '../js/auth.js';
+import { database } from '../js/firebase.js';
+import { get, limitToLast, orderByChild, query, ref } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-database.js';
+import { detectAlerts } from '../js/security-alerts.js';
+
+logout(document.querySelector('#logout'));
+const alertsList = document.querySelector('#alerts'), counts = document.querySelector('#counts'), eventsList = document.querySelector('#events'), auditList = document.querySelector('#audit'), message = document.querySelector('#message');
+
+function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; }
+const when = (value) => (Number(value) ? new Date(Number(value)).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : 'unknown time');
+
+const ACTION_LABELS = {
+  login_success: 'Signed in',
+  login_failed: 'Failed sign-in',
+  new_device_login: 'Signed in from a new browser',
+  registration: 'Registered'
+};
+
+function renderAlerts(alerts) {
+  alertsList.replaceChildren();
+  if (!alerts.length) { alertsList.append(el('p', 'empty', 'No suspicious patterns in the activity below.')); return; }
+  alerts.forEach((alert) => {
+    const card = el('article', 'form-panel');
+    card.append(el('h3', null, alert.severity === 'high' ? 'High priority' : 'Worth a look'));
+    card.append(el('p', null, alert.message));
+    if (alert.at) card.append(el('p', 'chart-note', `Most recent: ${when(alert.at)}`));
+    alertsList.append(card);
+  });
+}
+
+function renderCounts(events) {
+  const n = (test) => events.filter(test).length;
+  const items = [
+    ['Successful sign-ins', n((e) => e.action === 'login_success')],
+    ['Failed sign-ins', n((e) => e.action === 'login_failed')],
+    ['New-device sign-ins', n((e) => e.action === 'new_device_login')],
+    ['Registrations', n((e) => e.action === 'registration')]
+  ];
+  counts.replaceChildren(...items.map(([label, value]) => {
+    const card = el('article', 'category-card');
+    card.style.backgroundImage = 'linear-gradient(135deg,#176b55,#e76f51)';
+    card.append(el('h2', null, `${label}: ${value}`));
+    return card;
+  }));
+}
+
+function renderEvents(events) {
+  eventsList.replaceChildren();
+  const recent = [...events].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 50);
+  if (!recent.length) { eventsList.append(el('p', 'empty', 'No sign-in activity recorded yet.')); return; }
+  const wrap = el('div', 'form-panel'); wrap.style.maxWidth = 'none';
+  recent.forEach((event) => {
+    const row = el('p', null, null);
+    const who = event.action === 'login_failed' ? (event.attemptedEmail || '(no email given)') : (event.email || event.actor || 'unknown account');
+    const extra = event.action === 'login_failed' ? ` \u00b7 ${event.reason || 'unknown reason'}` : (event.role ? ` \u00b7 ${event.role}` : '');
+    row.textContent = `${when(event.timestamp)} \u2014 ${ACTION_LABELS[event.action] || event.action}: ${who}${extra}`;
+    wrap.append(row);
+  });
+  eventsList.append(wrap);
+}
+
+function renderAudit(entries) {
+  auditList.replaceChildren();
+  const recent = [...entries].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 50);
+  if (!recent.length) { auditList.append(el('p', 'empty', 'No admin actions recorded yet.')); return; }
+  const wrap = el('div', 'form-panel'); wrap.style.maxWidth = 'none';
+  recent.forEach((entry) => {
+    const row = el('p', null, `${when(entry.timestamp)} \u2014 ${entry.action || 'action'} on ${entry.target || 'unknown'}${entry.detail ? ` (${entry.detail})` : ''} \u2014 by ${entry.actor || 'unknown'}`);
+    wrap.append(row);
+  });
+  auditList.append(wrap);
+}
+
+async function load() {
+  const [eventsSnapshot, auditSnapshot] = await Promise.all([
+    get(query(ref(database, 'login_events'), orderByChild('timestamp'), limitToLast(500))),
+    get(query(ref(database, 'audit_logs'), orderByChild('timestamp'), limitToLast(200)))
+  ]);
+  const events = eventsSnapshot.exists() ? Object.values(eventsSnapshot.val()) : [];
+  const audit = auditSnapshot.exists() ? Object.values(auditSnapshot.val()) : [];
+  renderAlerts(detectAlerts(events));
+  renderCounts(events);
+  renderEvents(events);
+  renderAudit(audit);
+}
+
+requireUser(async (user, profile) => {
+  if (profile.role !== 'admin') { location.href = '../index.html'; return; }
+  try { await load(); }
+  catch (error) { console.error('Security dashboard load failed:', error); message.textContent = 'Could not load security data. Please refresh and try again.'; message.className = 'error'; }
+}, 'login.html');
+</script><script src="../js/brand-avatar.js"></script><script src="../js/theme.js"></script><script src="../js/track.js"></script></body></html>

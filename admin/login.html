@@ -30,6 +30,7 @@
     import { signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js';
     import { ADMIN_EMAIL } from '../js/auth.js';
     import { startSession } from '../js/session-expiry.js';
+    import { recordLoginFailure, recordLoginSuccess } from '../js/login-audit.js';
 
     const form = document.querySelector('#adminLoginForm');
     const message = document.querySelector('#message');
@@ -43,6 +44,7 @@
         message.textContent = 'Use the dedicated administrator email.';
         window.VHMARTForm?.setError('email', 'This is not the administrator email.');
         form.email.focus();
+        recordLoginFailure(email, 'not_admin_email');
         return;
       }
       const lock = window.VHMARTLockout?.create(email);
@@ -55,12 +57,14 @@
       window.VHMARTForm?.clearErrors(form);
       message.textContent = 'Signing in...';
       try {
-        await signInWithEmailAndPassword(auth, email, form.password.value);
+        const credential = await signInWithEmailAndPassword(auth, email, form.password.value);
         lock?.recordSuccess();
+        recordLoginSuccess(credential.user, 'admin');
         startSession(form.rememberMe.checked);
         location.href = 'dashboard.html';
       } catch (error) {
         console.error(error);
+        recordLoginFailure(email, error.code);
         if (error.code === 'auth/too-many-requests') {
           message.textContent = 'Too many attempts. Please wait and try again.';
           button.disabled = false;

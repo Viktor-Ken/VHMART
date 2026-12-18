@@ -2,7 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Optimise photos | VHMART</title><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="../css/main.css"><script>(function(){try{var t=localStorage.getItem('vhmart-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script></head>
 <body><main class="page">
-<nav class="nav"><a class="brand" href="dashboard.html">VHMART admin</a><a href="accounts.html">Accounts</a><a href="vendors.html">Vendors</a><a href="products.html">Products</a><a href="photos.html">Photos</a><a href="analytics.html">Analytics</a><button id="logout" type="button">Sign out</button></nav>
+<nav class="nav"><a class="brand" href="dashboard.html">VHMART admin</a><a href="accounts.html">Accounts</a><a href="vendors.html">Vendors</a><a href="products.html">Products</a><a href="photos.html">Photos</a><a href="security.html">Security</a><a href="analytics.html">Analytics</a><button id="logout" type="button">Sign out</button></nav>
 <h1>Optimise product photos</h1>
 <p>Older product photos are large, which slows the site down for customers. This page finds them and shrinks them to the same size new uploads get (800 px wide at most, WebP, about 70 KB). Nothing changes until you press the shrink button, and you must download a backup first.</p>
 <div class="form-panel" style="max-width:none;margin:16px 0">
@@ -20,7 +20,7 @@
 <script type="module">
 import { requireUser, logout } from '../js/auth.js';
 import { database } from '../js/firebase.js';
-import { get, ref, update } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-database.js';
+import { get, push, ref, serverTimestamp, update } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-database.js';
 import { compressImage, dataUrlBytes, BUDGET_BYTES } from '../js/image-compress.js';
 
 logout(document.querySelector('#logout'));
@@ -28,7 +28,7 @@ const $ = (s) => document.querySelector(s);
 const scanBtn = $('#scan'), backupBtn = $('#backup'), runBtn = $('#run'), summary = $('#summary'), bar = $('#bar'), list = $('#list'), message = $('#message');
 const LIMIT = 75 * 1024;      // anything bigger than this is shrunk
 const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
-let candidates = [], allWithImages = [], backedUp = false;
+let candidates = [], allWithImages = [], backedUp = false, me = null;
 
 function el(tag, className, text) { const n = document.createElement(tag); if (className) n.className = className; if (text != null) n.textContent = text; return n; }
 
@@ -101,6 +101,10 @@ async function run() {
   bar.hidden = true; showList(candidates); scanBtn.disabled = false;
   summary.textContent = `Done: ${done} photos shrunk, ${kb(saved)} saved${failed ? `, ${failed} failed (hover a row for the reason)` : ''}.`;
   message.textContent = done ? 'The live site picks the new photos up the next time it is built and deployed. If you do not want to wait, ask for a redeploy or press “Retry deployment” in Cloudflare Pages.' : '';
+  if (done || failed) {
+    try { await update(push(ref(database, 'audit_logs')), { actor: me?.uid || 'unknown', action: 'reoptimize_photos', target: 'products', detail: `${done} shrunk, ${failed} failed`, timestamp: serverTimestamp() }); }
+    catch (error) { console.warn('Audit log not written:', error); }
+  }
 }
 
 scanBtn.addEventListener('click', scan);
@@ -109,5 +113,6 @@ runBtn.addEventListener('click', run);
 
 requireUser(async (user, profile) => {
   if (profile.role !== 'admin') { location.href = '../index.html'; return; }
+  me = user;
 }, 'login.html');
 </script><script src="../js/brand-avatar.js"></script><script src="../js/theme.js"></script><script src="../js/track.js"></script></body></html>

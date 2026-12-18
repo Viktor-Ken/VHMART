@@ -55,27 +55,29 @@
     },
     "vendors": {
       ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists()))",
-      ".indexOn": ["status"],
+      ".indexOn": [
+        "status"
+      ],
       "$id": {
         ".read": "data.child('status').val() === 'ACTIVE' || (auth != null && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || data.child('ownerUid').val() === auth.uid))",
         ".write": "auth != null && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || (!data.exists() && $id === auth.uid && newData.child('ownerUid').val() === auth.uid && newData.child('status').val() === 'PENDING') || (data.child('ownerUid').val() === auth.uid && data.child('status').val() === 'ACTIVE' && newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.child('status').val() === 'ACTIVE'))",
         ".validate": "newData.hasChildren(['ownerUid', 'businessName', 'categoryId', 'status']) && newData.child('ownerUid').val() === $id && (newData.child('status').val() === 'ACTIVE' || newData.child('status').val() === 'PENDING' || newData.child('status').val() === 'DECLINED' || newData.child('status').val() === 'SUSPENDED') && (newData.child('categoryId').val() === 'general' || newData.child('categoryId').val() === 'books' || newData.child('categoryId').val() === 'courses' || newData.child('categoryId').val() === 'hospital-wears' || newData.child('categoryId').val() === 'wellness' || newData.child('categoryId').val() === 'hospital-lab-equipment' || newData.child('categoryId').val() === 'health-travel' || newData.child('categoryId').val() === 'fitness' || newData.child('categoryId').val() === 'men-shoes' || newData.child('categoryId').val() === 'women-shoes')"
       }
     },
-      "products": {
-        ".read": "(query.orderByChild === 'status' && query.equalTo === 'PUBLISHED') || (auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists()))) || (auth != null && query.orderByChild === 'ownerUid' && query.equalTo === auth.uid)",
-        ".indexOn": [
-          "status",
-          "vendorId",
-          "categoryId",
-          "ownerUid"
-        ],
-        "$id": {
-          ".read": "(data.child('status').val() === 'PUBLISHED' && !data.child('deletedAt').exists() && root.child('vendors').child(data.child('vendorId').val()).child('status').val() === 'ACTIVE' && !root.child('vendors').child(data.child('vendorId').val()).child('deletedAt').exists()) || (auth != null && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || data.child('ownerUid').val() === auth.uid))",
-          ".write": "auth != null && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || (!data.exists() && newData.child('ownerUid').val() === auth.uid && newData.child('vendorId').val() === auth.uid && root.child('vendors').child(auth.uid).child('ownerUid').val() === auth.uid && root.child('vendors').child(auth.uid).child('status').val() === 'ACTIVE') || (data.child('ownerUid').val() === auth.uid && root.child('vendors').child(auth.uid).child('status').val() === 'ACTIVE' && (!newData.exists() || (newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.child('vendorId').val() === data.child('vendorId').val() && newData.child('status').val() === data.child('status').val()))))",
-          ".validate": "(!newData.exists() && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || data.child('ownerUid').val() === auth.uid)) || (newData.hasChildren(['ownerUid', 'vendorId', 'name', 'categoryId', 'status']) && newData.child('ownerUid').val() === newData.child('vendorId').val() && root.child('vendors').child(newData.child('vendorId').val()).child('ownerUid').val() === newData.child('ownerUid').val() && (newData.child('status').val() === 'PUBLISHED' || newData.child('status').val() === 'SUSPENDED' || newData.child('status').val() === 'ARCHIVED') && (newData.child('categoryId').val() === 'general' || newData.child('categoryId').val() === 'books' || newData.child('categoryId').val() === 'courses' || newData.child('categoryId').val() === 'hospital-wears' || newData.child('categoryId').val() === 'wellness' || newData.child('categoryId').val() === 'hospital-lab-equipment' || newData.child('categoryId').val() === 'health-travel' || newData.child('categoryId').val() === 'fitness' || newData.child('categoryId').val() === 'men-shoes' || newData.child('categoryId').val() === 'women-shoes') && (!newData.hasChildren(['price']) || (newData.child('price').isNumber() && newData.child('price').val() >= 0)) && newData.child('name').isString() && newData.child('name').val().length <= 120 && (!newData.hasChildren(['description']) || (newData.child('description').isString() && newData.child('description').val().length <= 3000)) && (!newData.hasChildren(['image']) || (newData.child('image').isString() && newData.child('image').val().length <= 500)))"
-        }
-      },
+    "products": {
+      ".read": "(query.orderByChild === 'status' && query.equalTo === 'PUBLISHED') || (auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists()))) || (auth != null && query.orderByChild === 'ownerUid' && query.equalTo === auth.uid)",
+      ".indexOn": [
+        "status",
+        "vendorId",
+        "categoryId",
+        "ownerUid"
+      ],
+      "$id": {
+        ".read": "(data.child('status').val() === 'PUBLISHED' && !data.child('deletedAt').exists() && root.child('vendors').child(data.child('vendorId').val()).child('status').val() === 'ACTIVE' && !root.child('vendors').child(data.child('vendorId').val()).child('deletedAt').exists()) || (auth != null && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || data.child('ownerUid').val() === auth.uid))",
+        ".write": "auth != null && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || (!data.exists() && newData.child('ownerUid').val() === auth.uid && newData.child('vendorId').val() === auth.uid && root.child('vendors').child(auth.uid).child('ownerUid').val() === auth.uid && root.child('vendors').child(auth.uid).child('status').val() === 'ACTIVE') || (data.child('ownerUid').val() === auth.uid && root.child('vendors').child(auth.uid).child('status').val() === 'ACTIVE' && (!newData.exists() || (newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.child('vendorId').val() === data.child('vendorId').val() && newData.child('status').val() === data.child('status').val()))))",
+        ".validate": "(!newData.exists() && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || data.child('ownerUid').val() === auth.uid)) || (newData.hasChildren(['ownerUid', 'vendorId', 'name', 'categoryId', 'status']) && newData.child('ownerUid').val() === newData.child('vendorId').val() && root.child('vendors').child(newData.child('vendorId').val()).child('ownerUid').val() === newData.child('ownerUid').val() && (newData.child('status').val() === 'PUBLISHED' || newData.child('status').val() === 'SUSPENDED' || newData.child('status').val() === 'ARCHIVED') && (newData.child('categoryId').val() === 'general' || newData.child('categoryId').val() === 'books' || newData.child('categoryId').val() === 'courses' || newData.child('categoryId').val() === 'hospital-wears' || newData.child('categoryId').val() === 'wellness' || newData.child('categoryId').val() === 'hospital-lab-equipment' || newData.child('categoryId').val() === 'health-travel' || newData.child('categoryId').val() === 'fitness' || newData.child('categoryId').val() === 'men-shoes' || newData.child('categoryId').val() === 'women-shoes') && (!newData.hasChildren(['price']) || (newData.child('price').isNumber() && newData.child('price').val() >= 0)) && newData.child('name').isString() && newData.child('name').val().length <= 120 && (!newData.hasChildren(['description']) || (newData.child('description').isString() && newData.child('description').val().length <= 3000)) && (!newData.hasChildren(['image']) || (newData.child('image').isString() && newData.child('image').val().length <= 500)))"
+      }
+    },
     "enquiries": {
       ".read": "auth != null && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || (query.orderByChild === 'vendorId' && query.equalTo === auth.uid))",
       ".indexOn": [
@@ -109,6 +111,28 @@
       ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists()))",
       "$id": {
         ".write": "auth != null && ((auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists())) || (!data.exists() && newData.child('actor').val() === auth.uid && newData.child('target').val() === auth.uid && newData.child('action').val() === 'self_delete_user'))"
+      },
+      ".indexOn": [
+        "timestamp"
+      ]
+    },
+    "login_events": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists()))",
+      "$id": {
+        ".write": "!data.exists() && ((auth != null && newData.child('actor').val() === auth.uid && (newData.child('action').val() === 'login_success' || newData.child('action').val() === 'new_device_login' || newData.child('action').val() === 'registration')) || (auth == null && newData.child('action').val() === 'login_failed'))",
+        ".validate": "newData.hasChildren(['action', 'timestamp', 'deviceId']) && newData.child('action').isString() && newData.child('timestamp').isNumber() && newData.child('deviceId').isString() && newData.child('deviceId').val().length <= 100 && ((newData.child('action').val() === 'login_failed' && newData.hasChildren(['attemptedEmail', 'reason']) && newData.child('attemptedEmail').isString() && newData.child('attemptedEmail').val().length <= 254 && newData.child('reason').isString() && newData.child('reason').val().length <= 60) || (newData.child('action').val() !== 'login_failed' && newData.hasChildren(['actor', 'email']) && newData.child('actor').isString() && newData.child('email').isString() && newData.child('email').val().length <= 254 && (!newData.hasChildren(['role']) || (newData.child('role').isString() && newData.child('role').val().length <= 20))))"
+      },
+      ".indexOn": [
+        "timestamp"
+      ]
+    },
+    "known_devices": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'admin@vhmart.com' && !root.child('admins').exists()))",
+        "$deviceId": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['firstSeen', 'lastSeen']) && newData.child('firstSeen').isNumber() && newData.child('lastSeen').isNumber() && $deviceId.length <= 100"
+        }
       }
     },
     "vendor_enquiries": {

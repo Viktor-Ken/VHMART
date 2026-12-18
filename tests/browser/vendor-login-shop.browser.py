@@ -38,6 +38,11 @@ export function get(refObj) {
 }
 export function set() { return Promise.resolve(); }
 export function serverTimestamp() { return 0; }
+// js/login-audit.js, loaded by login.html/admin/login.html to record sign-in
+// activity, also imports push/update from this same module - not exercised by
+// this test's own assertions, but the import still has to resolve.
+export function push(r) { return { path: (r && r.path || '') + '/fake' }; }
+export function update() { return Promise.resolve(); }
 """
 
 base = f'http://127.0.0.1:{PORT}'
