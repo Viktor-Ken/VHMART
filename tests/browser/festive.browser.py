@@ -3,11 +3,14 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 # Proves the real shipped js/festive.js actually puts the Christmas decorations
-# (snow, string lights, the "SALES ONGOING" banner) on the page before the 16 Jan
+# (snow, the twinkling "SALES ONGOING" topbar with its end date and live
+# countdown, and the corner tree/gift decoration) on the page before the 16 Jan
 # 2027 cutoff, takes them down automatically once the clock passes it -- both on
 # first load AND for a tab that was already open when the cutoff arrives -- and
 # that it works the same way from a nested page (admin/, vendor/) as it does from
 # the site root, since every page loads it with its own relative path.
+
+import datetime
 
 PORT = 8963
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,11 +21,24 @@ srv = socketserver.TCPServer(('127.0.0.1', PORT), H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 base = f'http://127.0.0.1:{PORT}'
-BEFORE_CUTOFF = int(__import__('datetime').datetime(2026, 12, 20).timestamp() * 1000)
-AFTER_CUTOFF = int(__import__('datetime').datetime(2027, 2, 1).timestamp() * 1000)
+FESTIVE_END = int(datetime.datetime(2027, 1, 16, 0, 0, 0).timestamp() * 1000)
+BEFORE_CUTOFF = int(datetime.datetime(2026, 12, 20).timestamp() * 1000)
+AFTER_CUTOFF = int(datetime.datetime(2027, 2, 1).timestamp() * 1000)
 
 def freeze_at(pg, fixed_ms):
     pg.add_init_script(f"Date.now = () => {fixed_ms};")
+
+def expected_countdown(ms_remaining):
+    # Mirrors js/festive.js's formatCountdown exactly, so the test isn't just
+    # checking "some string" but the actual value for a known remaining time.
+    if ms_remaining <= 0:
+        return '0s'
+    total_seconds = ms_remaining // 1000
+    days = total_seconds // 86400
+    hours = (total_seconds % 86400) // 3600
+    minutes = (total_seconds % 3600) // 60
+    seconds = total_seconds % 60
+    return f'{days}d {hours:02d}h {minutes:02d}m {seconds:02d}s'
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -46,10 +62,21 @@ with sync_playwright() as p:
     pg.wait_for_selector('.festive-topbar')
     banner_text = pg.locator('.festive-topbar').inner_text()
     results.append(('the topbar reads "SALES ONGOING" before the cutoff', 'SALES ONGOING' in banner_text, banner_text))
+    results.append(('the topbar states the actual end date', 'ends 15 Jan 2027' in banner_text, banner_text))
     has_class = pg.evaluate("document.documentElement.classList.contains('festive-on')")
     results.append(('<html> is marked festive-on while the promo is active', has_class, has_class))
     flake_count = pg.locator('.festive-flake').count()
     results.append(('a full set of snowflakes is falling (not the reduced-motion count)', flake_count == 40, flake_count))
+    corner_count = pg.locator('.festive-corner').count()
+    results.append(('the corner tree/gift decoration is present', corner_count == 1, corner_count))
+    countdown_text = pg.locator('.festive-topbar__countdown').inner_text()
+    expected = expected_countdown(FESTIVE_END - BEFORE_CUTOFF)
+    results.append(('the live countdown shows the correct time remaining', countdown_text == expected, (countdown_text, expected)))
+    advanced_ms = BEFORE_CUTOFF + 3661000  # +1h 1m 1s later
+    pg.evaluate(f"Date.now = () => {advanced_ms}; window.VHMartFestive.check();")
+    countdown_text_later = pg.locator('.festive-topbar__countdown').inner_text()
+    expected_later = expected_countdown(FESTIVE_END - advanced_ms)
+    results.append(('the countdown actually ticks down as time passes', countdown_text_later == expected_later, (countdown_text_later, expected_later)))
     # The topbar must not cover the page's own logo/nav: the sticky .live-header
     # (index.html's header) has to sit fully below the topbar at every scroll
     # position, not just on first paint.
@@ -101,9 +128,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(150)
     after_banner_count = pg.locator('.festive-topbar').count()
     after_snow_count = pg.locator('.festive-snow').count()
+    after_corner_count = pg.locator('.festive-corner').count()
     after_class = pg.evaluate("document.documentElement.classList.contains('festive-on')")
     results.append(('no banner on a fresh load after the cutoff', after_banner_count == 0, after_banner_count))
     results.append(('no snow on a fresh load after the cutoff', after_snow_count == 0, after_snow_count))
+    results.append(('no corner decoration on a fresh load after the cutoff', after_corner_count == 0, after_corner_count))
     results.append(('<html> is not marked festive-on after the cutoff', after_class is False, after_class))
     ctx.close()
 
